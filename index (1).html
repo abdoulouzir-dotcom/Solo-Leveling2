@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abdou — Solo Leveling</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0b0b16;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;min-height:100vh;}
+.app{max-width:700px;margin:0 auto;padding:1.25rem;}
+.card{background:#13131f;border:0.5px solid #252540;border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px;}
+.btn{background:#1a1a2e;border:0.5px solid #252540;border-radius:8px;color:#e2e8f0;cursor:pointer;font-size:13px;padding:8px 14px;}
+.btn:hover{background:#252540;}
+.bsm{padding:5px 9px;font-size:12px;}
+.bar-track{background:#1a1a2e;border-radius:4px;height:10px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width .5s ease;}
+.tabs{display:flex;gap:3px;margin-bottom:16px;}
+.tab{background:#13131f;border:0.5px solid #252540;border-radius:8px;color:#64748b;cursor:pointer;font-size:11.5px;padding:7px 0;flex:1;text-align:center;}
+.tab.on{background:#1e3a5f;border-color:#4f8ef7;color:#93c5fd;}
+.sgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px;}
+.sc{background:#13131f;border:0.5px solid #252540;border-radius:8px;padding:.75rem;text-align:center;}
+.qi{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;margin-bottom:8px;border:0.5px solid #252540;}
+textarea{width:100%;background:#1a1a2e;border:0.5px solid #252540;border-radius:8px;color:#e2e8f0;font-family:inherit;font-size:13px;min-height:130px;padding:12px;resize:vertical;}
+textarea:focus{outline:none;border-color:#4f8ef7;}
+.notif{background:#1e3a5f;border:0.5px solid #4f8ef7;border-radius:8px;color:#93c5fd;font-size:14px;font-weight:500;margin-bottom:12px;padding:12px 20px;text-align:center;}
+.fb{display:flex;align-items:center;}
+.fbb{display:flex;align-items:center;justify-content:space-between;}
+.muted{color:#64748b;}
+.sm{font-size:11px;}
+input[type=text],input[type=number]{background:#1a1a2e;border:0.5px solid #252540;border-radius:6px;color:#e2e8f0;font-size:13px;padding:8px 10px;font-family:inherit;}
+input:focus{outline:none;border-color:#4f8ef7;}
+.tx-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid #1a1a2e;}
+.tx-row:last-child{border-bottom:none;}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+const XP_LVL=500;
+const RANKS=[
+  {min:1, max:5,  bg:'#1f2937',color:'#9ca3af',label:'E Rank'},
+  {min:6, max:15, bg:'#064e3b',color:'#6ee7b7',label:'D Rank'},
+  {min:16,max:30, bg:'#1e3a5f',color:'#93c5fd',label:'C Rank'},
+  {min:31,max:50, bg:'#78350f',color:'#fcd34d',label:'B Rank'},
+  {min:51,max:75, bg:'#7f1d1d',color:'#fca5a5',label:'A Rank'},
+  {min:76,max:999,bg:'#3b0764',color:'#d8b4fe',label:'S Rank'},
+];
+const TITLES=[
+  {max:5,t:'Beginner Hunter'},{max:15,t:'Novice Hunter'},{max:30,t:'Seasoned Hunter'},
+  {max:50,t:'Elite Hunter'},{max:75,t:'Master Hunter'},{max:999,t:'Legendary Hunter'},
+];
+const EXERCISES=[
+  {id:'pushups',name:'Pushups',target:100,accent:'#ef4444',stats:{STR:3},xp:150},
+  {id:'situps', name:'Situps', target:100,accent:'#f59e0b',stats:{STR:2,VIT:1},xp:150},
+  {id:'squats', name:'Squats', target:100,accent:'#34d399',stats:{STR:2,AGI:1},xp:150},
+];
+const DCATS=[
+  {id:'business',name:'Business & Money',accent:'#4f8ef7',abg:'#0c1f3f',items:[
+    {id:'b1',label:'Work on your main goal for 30 min',xp:75,stats:{INT:2}},
+    {id:'b2',label:'Plan your next step or milestone',xp:75,stats:{INT:1,PER:1}},
+  ]},
+  {id:'morning',name:'Morning Routine',accent:'#f59e0b',abg:'#2d1a00',items:[
+    {id:'mr1',label:'Make your bed',xp:50,stats:{VIT:1}},
+    {id:'mr2',label:'Take a cold shower',xp:75,stats:{STR:1,VIT:1}},
+    {id:'mr3',label:'Eat a healthy breakfast',xp:50,stats:{VIT:2}},
+  ]},
+  {id:'skills',name:'Skills & Learning',accent:'#a78bfa',abg:'#1e0940',items:[
+    {id:'s1',label:'Read or study for 30 minutes',xp:75,stats:{INT:1,PER:1}},
+    {id:'s2',label:'Practice a skill you are building',xp:75,stats:{AGI:2}},
+  ]},
+  {id:'wellness',name:'Wellness',accent:'#34d399',abg:'#052e1c',items:[
+    {id:'w1',label:'Journal your thoughts today',xp:75,stats:{PER:2}},
+    {id:'w2',label:'Meditate for 10 minutes',xp:75,stats:{PER:1,VIT:1}},
+    {id:'w3',label:'Drink 8 glasses of water',xp:75,stats:{VIT:2}},
+    {id:'w4',label:'Get 7+ hours of sleep',xp:75,stats:{VIT:1,STR:1}},
+  ]},
+];
+const SC={STR:'#ef4444',AGI:'#34d399',INT:'#4f8ef7',VIT:'#f59e0b',PER:'#a78bfa'};
+const SL={STR:'Strength',AGI:'Agility',INT:'Intelligence',VIT:'Vitality',PER:'Perception'};
+const WDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const BCATS=['Housing','Food','Transport','Business','Health','Entertainment','Other'];
+
+const DEF={
+  level:1,currentXP:0,totalXP:0,
+  stats:{STR:10,AGI:10,INT:10,VIT:10,PER:10},
+  done:{},exercises:{},exDone:{},
+  questDate:'',exDate:'',
+  journal:[],history:[],streak:0,lastActive:'',
+  customTasks:[],
+  budget:{transactions:[]},
+};
+
+let S=(()=>{
+  try{
+    const raw=localStorage.getItem('abdou-sl5');
+    if(!raw)return JSON.parse(JSON.stringify(DEF));
+    const d=JSON.parse(raw);
+    const today=new Date().toDateString();
+    if(d.questDate!==today){d.done={};d.questDate=today;}
+    if(d.exDate!==today){d.exercises={};d.exDone={};d.exDate=today;}
+    ['journal','history','customTasks'].forEach(k=>{if(!d[k])d[k]=[];});
+    if(!d.streak)d.streak=0;
+    if(!d.budget||!d.budget.transactions)d.budget={transactions:[]};
+    return d;
+  }catch{return JSON.parse(JSON.stringify(DEF));}
+})();
+
+// UI state
+let tab='dashboard',notif='',ntimer=null;
+let weekOffset=0;
+let confirmReset=false;
+let addingCat=null,taskMode='everyday',newDays=['All'];
+let budgetType='expense',budgetCat='Other';
+let journalEdit=false;
+
+function save(){try{localStorage.setItem('abdou-sl5',JSON.stringify(S));}catch{}}
+function gr(l){return RANKS.find(r=>l>=r.min&&l<=r.max)||RANKS[0];}
+function gt(l){return(TITLES.find(t=>l<=t.max)||TITLES[TITLES.length-1]).t;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function xpCol(xp){if(!xp)return'#1a1a2e';if(xp<100)return'#1e3a5f';if(xp<300)return'#2563eb';if(xp<500)return'#4f8ef7';return'#93c5fd';}
+function todayDay(){return WDAYS[new Date().getDay()];}
+function isActive(t){if(t.date)return t.date===new Date().toDateString();if(!t.days||t.days.includes('All'))return true;return t.days.includes(todayDay());}
+function fmt$(n){return'$'+n.toFixed(2);}
+
+function addXP(n){
+  let xp=S.currentXP+n,lvl=S.level,lv=false;
+  while(xp>=XP_LVL){xp-=XP_LVL;lvl++;lv=true;}
+  S.currentXP=xp;S.level=lvl;S.totalXP=(S.totalXP||0)+n;
+  if(lv)showNotif('Level up! Now Level '+lvl+' — '+gr(lvl).label);
+  const today=new Date().toDateString();
+  const h=S.history.find(h=>h.date===today);
+  if(h)h.xp+=n;else S.history.push({date:today,xp:n});
+  if(S.history.length>365)S.history=S.history.slice(-365);
+  if(S.lastActive!==today){
+    const yd=new Date(Date.now()-86400000).toDateString();
+    S.streak=S.lastActive===yd?(S.streak||0)+1:1;
+    S.lastActive=today;
+  }
+}
+function showNotif(msg){
+  notif=msg;render();
+  if(ntimer)clearTimeout(ntimer);
+  ntimer=setTimeout(()=>{notif='';render();},4000);
+}
+
+function getWeekData(offset){
+  const now=new Date();
+  const startMs=now.getTime()-now.getDay()*86400000+offset*7*86400000;
+  return Array.from({length:7},(_,i)=>{
+    const d=new Date(startMs+i*86400000),ds=d.toDateString();
+    return{date:ds,xp:(S.history.find(h=>h.date===ds)||{xp:0}).xp,
+      label:d.toLocaleDateString('en-US',{weekday:'short'}),isToday:ds===new Date().toDateString()};
+  });
+}
+function weekLabel(offset){
+  if(offset===0)return'This week';if(offset===-1)return'Last week';
+  const now=new Date();
+  const s=new Date(now.getTime()-now.getDay()*86400000+offset*7*86400000);
+  const e=new Date(s.getTime()+6*86400000);
+  const fmt=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  return fmt(s)+' – '+fmt(e);
+}
+
+// ── Handlers ─────────────────────────────────────────────────────────
+window.switchTab=t=>{tab=t;addingCat=null;confirmReset=false;render();};
+window.prevWeek=()=>{weekOffset--;render();};
+window.nextWeek=()=>{if(weekOffset<0){weekOffset++;render();}};
+
+window.toggleQuest=(cid,qid,isCustom)=>{
+  let q=isCustom?S.customTasks.find(t=>t.id===qid):(DCATS.find(c=>c.id===cid)||{items:[]}).items.find(i=>i.id===qid);
+  if(!q)return;
+  const done=!!S.done[qid];
+  if(!done){
+    S.done[qid]=true;addXP(q.xp);
+    if(q.stats)Object.entries(q.stats).forEach(([k,v])=>{S.stats[k]=(S.stats[k]||10)+v;});
+  }else{
+    S.done[qid]=false;
+    let xp=S.currentXP-q.xp,lvl=S.level;
+    S.totalXP=Math.max(0,(S.totalXP||0)-q.xp);
+    if(xp<0&&lvl>1){lvl--;xp=XP_LVL+xp;}
+    S.currentXP=Math.max(0,xp);S.level=Math.max(1,lvl);
+    if(q.stats)Object.entries(q.stats).forEach(([k,v])=>{S.stats[k]=Math.max(10,(S.stats[k]||10)-v);});
+  }
+  save();render();
+};
+
+window.incEx=(id,amt)=>{
+  const ex=EXERCISES.find(e=>e.id===id);if(S.exDone[id])return;
+  S.exercises[id]=Math.min(ex.target,(S.exercises[id]||0)+amt);
+  if(S.exercises[id]>=ex.target){
+    S.exDone[id]=true;addXP(ex.xp);
+    Object.entries(ex.stats).forEach(([k,v])=>{S.stats[k]=(S.stats[k]||10)+v;});
+    showNotif(ex.name+' complete! +'+ex.xp+' XP — '+Object.entries(ex.stats).map(([k,v])=>k+' +'+v).join(' · '));
+  }else{save();render();}
+};
+window.resetEx=id=>{if(S.exDone[id])return;S.exercises[id]=0;save();render();};
+
+window.saveJournal=()=>{
+  const el=document.getElementById('ji');
+  const text=(el&&el.value||'').trim();
+  if(!text)return;
+  const today=new Date().toDateString();
+  const idx=S.journal.findIndex(j=>j.date===today);
+  if(idx>=0)S.journal[idx].text=text;else S.journal.unshift({date:today,text});
+  if(S.journal.length>60)S.journal=S.journal.slice(0,60);
+  if(!S.done['w1']){S.done['w1']=true;addXP(75);S.stats.PER=(S.stats.PER||10)+2;}
+  journalEdit=false;save();render();
+};
+window.editJournal=()=>{journalEdit=true;render();setTimeout(()=>{const e=document.getElementById('ji');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}},50);};
+
+window.openAdd=cid=>{addingCat=cid;taskMode='everyday';newDays=['All'];render();setTimeout(()=>document.getElementById('ntl')&&document.getElementById('ntl').focus(),50);};
+window.cancelAdd=()=>{addingCat=null;render();};
+window.setTaskMode=mode=>{
+  const val=document.getElementById('ntl')&&document.getElementById('ntl').value||'';
+  taskMode=mode;if(mode!=='specific')newDays=['All'];
+  render();
+  const el=document.getElementById('ntl');if(el){el.value=val;el.focus();}
+};
+window.toggleDay=day=>{
+  if(day==='All'){newDays=['All'];}
+  else if(newDays.includes('All')){newDays=[day];}
+  else if(newDays.includes(day)){newDays=newDays.filter(d=>d!==day);if(!newDays.length)newDays=['All'];}
+  else{newDays=[...newDays,day];}
+  document.querySelectorAll('.db').forEach(b=>{
+    const on=newDays.includes(b.dataset.d);
+    b.style.background=on?'#1e3a5f':'#1a1a2e';
+    b.style.color=on?'#4f8ef7':'#64748b';
+    b.style.borderColor=on?'#4f8ef755':'#252540';
+  });
+};
+window.submitAdd=cid=>{
+  const label=document.getElementById('ntl')&&document.getElementById('ntl').value.trim();
+  if(!label)return;
+  const task={id:'ct_'+Date.now(),catId:cid,label,xp:75,stats:{INT:1}};
+  if(taskMode==='today')task.date=new Date().toDateString();
+  else if(taskMode==='specific')task.days=[...newDays];
+  else task.days=['All'];
+  S.customTasks.push(task);
+  addingCat=null;taskMode='everyday';newDays=['All'];
+  save();render();
+};
+window.removeTask=id=>{S.customTasks=S.customTasks.filter(t=>t.id!==id);delete S.done[id];save();render();};
+
+window.showConfirmReset=()=>{confirmReset=true;render();};
+window.cancelReset=()=>{confirmReset=false;render();};
+window.doReset=()=>{
+  S=JSON.parse(JSON.stringify(DEF));
+  S.questDate=new Date().toDateString();S.exDate=new Date().toDateString();
+  confirmReset=false;save();render();
+};
+
+// Budget handlers — no re-render for type/cat changes to preserve inputs
+window.setBudgetType=type=>{
+  budgetType=type;
+  document.querySelectorAll('[data-btype]').forEach(b=>{
+    const on=b.dataset.btype===type;
+    b.style.background=on?(type==='income'?'#052e1c':'#1f1010'):'#1a1a2e';
+    b.style.color=on?(type==='income'?'#34d399':'#ef4444'):'#64748b';
+    b.style.borderColor=on?(type==='income'?'#34d39955':'#ef444455'):'#252540';
+  });
+  const cr=document.getElementById('bcat-row');
+  if(cr)cr.style.display=type==='expense'?'flex':'none';
+  const ab=document.getElementById('badd-btn');
+  if(ab){ab.style.color=type==='income'?'#34d399':'#ef4444';ab.style.borderColor=type==='income'?'#34d39955':'#ef444455';ab.textContent='Add '+type;}
+};
+window.setBudgetCat=cat=>{
+  budgetCat=cat;
+  document.querySelectorAll('[data-bcat]').forEach(b=>{
+    const on=b.dataset.bcat===cat;
+    b.style.background=on?'#1e3a5f':'#1a1a2e';
+    b.style.color=on?'#4f8ef7':'#64748b';
+    b.style.borderColor=on?'#4f8ef755':'#252540';
+  });
+};
+window.addBudgetTx=()=>{
+  const label=(document.getElementById('bl')&&document.getElementById('bl').value||'').trim();
+  const amount=parseFloat(document.getElementById('ba')&&document.getElementById('ba').value||'0');
+  if(!label||isNaN(amount)||amount<=0)return;
+  S.budget.transactions.push({
+    id:'tx_'+Date.now(),type:budgetType,label,amount,
+    category:budgetType==='expense'?budgetCat:null,
+    date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})
+  });
+  save();render();
+};
+window.removeBudgetTx=id=>{S.budget.transactions=S.budget.transactions.filter(t=>t.id!==id);save();render();};
+
+// ── Goku SVG ─────────────────────────────────────────────────────────
+const GOKU=`<svg viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg" width="52" height="52">
+  <circle cx="26" cy="26" r="26" fill="#ea580c"/>
+  <ellipse cx="26" cy="21" rx="14" ry="11" fill="#111827"/>
+  <ellipse cx="12" cy="27" rx="5" ry="7" fill="#111827"/>
+  <ellipse cx="40" cy="27" rx="5" ry="7" fill="#111827"/>
+  <polygon points="14,18 9,2 20,15" fill="#111827"/>
+  <polygon points="19,15 17,0 25,13" fill="#111827"/>
+  <polygon points="25,13 24,0 30,12" fill="#111827"/>
+  <polygon points="30,12 30,0 36,14" fill="#111827"/>
+  <polygon points="36,14 38,2 43,18" fill="#111827"/>
+  <ellipse cx="26" cy="34" rx="12" ry="11" fill="#fcd9a0"/>
+  <path d="M15,27 Q19,24 23,26" stroke="#111827" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M29,26 Q33,24 37,27" stroke="#111827" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <ellipse cx="20" cy="30" rx="3" ry="2.5" fill="#111827"/>
+  <ellipse cx="32" cy="30" rx="3" ry="2.5" fill="#111827"/>
+  <circle cx="19.5" cy="29.5" r="1.1" fill="white"/>
+  <circle cx="31.5" cy="29.5" r="1.1" fill="white"/>
+  <path d="M25,34 Q26,36 27,34" stroke="#c4956a" stroke-width="0.8" fill="none"/>
+  <path d="M22,38 Q26,40.5 30,38" stroke="#a07040" stroke-width="1" fill="none" stroke-linecap="round"/>
+  <path d="M14,45 Q14,52 26,52 Q38,52 38,45 Q32,48 20,48Z" fill="#ea580c"/>
+  <path d="M20,48 Q20,52 26,52 Q32,52 32,48 Q26,50 20,48Z" fill="#1e3a8a"/>
+</svg>`;
+
+// ── Build functions ───────────────────────────────────────────────────
+function bHeader(){
+  const r=gr(S.level);
+  return`<div class="card fbb" style="padding:1.25rem;">
+    <div class="fb" style="gap:12px;">
+      <div style="width:52px;height:52px;border-radius:50%;overflow:hidden;flex-shrink:0;">${GOKU}</div>
+      <div><div style="font-size:20px;font-weight:600;">Abdou</div><div class="muted sm">${gt(S.level)}</div></div>
+    </div>
+    <div class="fb" style="gap:16px;">
+      <div style="text-align:right;"><div class="muted sm">Total XP</div><div style="font-size:16px;font-weight:600;">${(S.totalXP||0).toLocaleString()}</div></div>
+      <div style="padding:6px 14px;border-radius:8px;background:${r.bg};color:${r.color};font-weight:600;font-size:14px;">${r.label}</div>
+    </div>
+  </div>`;
+}
+
+function bXP(){
+  const pct=Math.round((S.currentXP/XP_LVL)*100);
+  const qd=Object.values(S.done).filter(Boolean).length;
+  const qa=DCATS.reduce((a,c)=>a+c.items.length,0)+(S.customTasks||[]).filter(isActive).length;
+  const ed=Object.values(S.exDone).filter(Boolean).length;
+  return`<div class="card">
+    <div class="fbb" style="margin-bottom:8px;">
+      <div style="font-size:13px;font-weight:500;">Level ${S.level}</div>
+      <div class="muted" style="font-size:13px;">${S.currentXP} / ${XP_LVL} XP</div>
+    </div>
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:#4f8ef7;"></div></div>
+    <div class="fbb" style="margin-top:6px;">
+      <div class="muted sm">${qd}/${qa} quests · ${ed}/${EXERCISES.length} exercises today</div>
+      <div class="muted sm">${XP_LVL-S.currentXP} XP to level ${S.level+1}</div>
+    </div>
+  </div>`;
+}
+
+function bStats(){
+  return`<div class="sgrid">${Object.keys(SL).map(k=>`<div class="sc">
+    <div class="muted sm" style="margin-bottom:4px;">${SL[k]}</div>
+    <div style="font-size:22px;font-weight:600;color:${SC[k]};">${S.stats[k]}</div>
+    <div class="muted sm" style="margin-top:2px;">${k}</div>
+  </div>`).join('')}</div>`;
+}
+
+function bTabs(){
+  const ts=[{id:'dashboard',l:'Exercises'},{id:'quests',l:'Quests'},{id:'journal',l:'Journal'},{id:'budget',l:'Budget'},{id:'progress',l:'Progress'}];
+  return`<div class="tabs">${ts.map(t=>`<div class="tab ${tab===t.id?'on':''}" onclick="switchTab('${t.id}')">${t.l}</div>`).join('')}</div>`;
+}
+
+function bDashboard(){
+  return EXERCISES.map(ex=>{
+    const cnt=S.exercises[ex.id]||0,done=!!S.exDone[ex.id],pct=Math.round((cnt/ex.target)*100);
+    return`<div class="card">
+      <div class="fbb" style="margin-bottom:10px;">
+        <div class="fb" style="gap:8px;">
+          <div style="width:4px;height:22px;background:${ex.accent};border-radius:2px;"></div>
+          <span style="font-size:14px;font-weight:500;">${ex.name}</span>
+          ${done?`<span class="sm" style="color:${ex.accent};">Complete!</span>`:''}
+        </div>
+        <div style="font-size:16px;font-weight:600;color:${done?ex.accent:'#e2e8f0'};">${cnt}<span class="muted" style="font-size:13px;"> / ${ex.target}</span></div>
+      </div>
+      <div class="bar-track" style="height:12px;margin-bottom:10px;"><div class="bar-fill" style="width:${pct}%;background:${ex.accent};"></div></div>
+      ${done
+        ?`<div style="color:${ex.accent};font-size:12px;text-align:center;padding:4px 0;">+${ex.xp} XP · ${Object.entries(ex.stats).map(([k,v])=>k+' +'+v).join(' · ')}</div>`
+        :`<div style="display:flex;gap:6px;">
+            <button class="btn bsm" onclick="incEx('${ex.id}',1)" style="flex:1;">+1</button>
+            <button class="btn bsm" onclick="incEx('${ex.id}',5)" style="flex:1;">+5</button>
+            <button class="btn bsm" onclick="incEx('${ex.id}',10)" style="flex:1;">+10</button>
+            <button class="btn bsm" onclick="incEx('${ex.id}',25)" style="flex:1;">+25</button>
+            <button class="btn bsm" onclick="resetEx('${ex.id}')" style="color:#64748b;">Reset</button>
+          </div>`}
+    </div>`;
+  }).join('');
+}
+
+function bQuests(){
+  const today=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  return`<div class="muted sm" style="margin-bottom:8px;padding-left:2px;">${today} · Resets at midnight</div>
+  ${DCATS.map(cat=>{
+    const customs=(S.customTasks||[]).filter(t=>t.catId===cat.id&&isActive(t));
+    const allItems=[...cat.items,...customs];
+    const done=allItems.filter(q=>S.done[q.id]).length;
+    const adding=addingCat===cat.id;
+    return`<div class="card" style="margin-bottom:12px;">
+      <div class="fbb" style="margin-bottom:12px;">
+        <div class="fb" style="gap:10px;">
+          <div style="width:4px;height:22px;background:${cat.accent};border-radius:2px;"></div>
+          <span style="font-size:14px;font-weight:500;">${cat.name}</span>
+        </div>
+        <div class="sm" style="color:${allItems.length&&done===allItems.length?cat.accent:'#64748b'};">${done}/${allItems.length}</div>
+      </div>
+      ${cat.items.map(q=>{
+        const d=!!S.done[q.id];
+        return`<div class="qi" onclick="toggleQuest('${cat.id}','${q.id}',false)" style="background:${d?cat.abg:'#1a1a2e'};border-color:${d?cat.accent+'55':'#252540'};">
+          <div style="width:20px;height:20px;border-radius:4px;border:1.5px solid ${d?cat.accent:'#334155'};background:${d?cat.accent:'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;color:#fff;font-weight:600;">${d?'✓':''}</div>
+          <div style="flex:1;font-size:13px;color:${d?'#64748b':'#e2e8f0'};text-decoration:${d?'line-through':'none'};">${q.label}</div>
+          <div class="sm" style="color:${cat.accent};font-weight:500;flex-shrink:0;">+${q.xp}</div>
+        </div>`;
+      }).join('')}
+      ${customs.map(q=>{
+        const d=!!S.done[q.id];
+        const tag=q.date?'Today':'';
+        const dayTag=q.days&&!q.days.includes('All')?q.days.join(','):'';
+        const badge=tag||dayTag;
+        return`<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+          <div class="qi" onclick="toggleQuest('${cat.id}','${q.id}',true)" style="flex:1;margin-bottom:0;background:${d?cat.abg:'#1a1a2e'};border-color:${d?cat.accent+'55':'#252540'};">
+            <div style="width:20px;height:20px;border-radius:4px;border:1.5px solid ${d?cat.accent:'#334155'};background:${d?cat.accent:'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;color:#fff;font-weight:600;">${d?'✓':''}</div>
+            <div style="flex:1;font-size:13px;color:${d?'#64748b':'#e2e8f0'};text-decoration:${d?'line-through':'none'};">${q.label}${badge?` <span style="font-size:10px;color:#64748b;">(${badge})</span>`:''}</div>
+            <div class="sm" style="color:${cat.accent};font-weight:500;flex-shrink:0;">+${q.xp}</div>
+          </div>
+          <button onclick="removeTask('${q.id}')" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:18px;padding:2px 6px;flex-shrink:0;line-height:1;">×</button>
+        </div>`;
+      }).join('')}
+      ${adding?`
+        <div style="background:#1a1a2e;border:0.5px solid ${cat.accent}44;border-radius:8px;padding:12px;margin-top:4px;">
+          <input id="ntl" type="text" placeholder="Task name..." style="width:100%;margin-bottom:10px;">
+          <div class="muted sm" style="margin-bottom:6px;">When should this appear?</div>
+          <div style="display:flex;gap:4px;margin-bottom:8px;">
+            ${['today','everyday','specific'].map(m=>{const on=taskMode===m;const labels={today:'Today only',everyday:'Every day',specific:'Specific days'};return`<button class="btn bsm" onclick="setTaskMode('${m}')" style="flex:1;background:${on?cat.abg:'#1a1a2e'};color:${on?cat.accent:'#64748b'};border-color:${on?cat.accent+'55':'#252540'};">${labels[m]}</button>`;}).join('')}
+          </div>
+          ${taskMode==='specific'?`<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;">
+            ${WDAYS.map(d=>{const on=newDays.includes(d);return`<button class="db btn bsm" data-d="${d}" onclick="toggleDay('${d}')" style="background:${on?'#1e3a5f':'#1a1a2e'};color:${on?'#4f8ef7':'#64748b'};border-color:${on?'#4f8ef755':'#252540'};">${d}</button>`;}).join('')}
+          </div>`:''}
+          <div style="display:flex;gap:6px;margin-top:${taskMode==='specific'?0:4}px;">
+            <button class="btn" onclick="submitAdd('${cat.id}')" style="flex:1;color:${cat.accent};border-color:${cat.accent}55;">Add task</button>
+            <button class="btn" onclick="cancelAdd()" style="color:#64748b;">Cancel</button>
+          </div>
+        </div>`
+        :`<button class="btn" onclick="openAdd('${cat.id}')" style="width:100%;color:${cat.accent};border-color:${cat.accent}33;margin-top:${allItems.length?'4px':'0'};">+ Add task</button>`}
+    </div>`;
+  }).join('')}`;
+}
+
+function bJournal(){
+  const today=new Date().toDateString();
+  const te=S.journal.find(j=>j.date===today);
+  const past=S.journal.filter(j=>j.date!==today).slice(0,6);
+  const showView=te&&!journalEdit;
+  return`
+  <div class="card" style="margin-bottom:12px;">
+    <div class="fbb" style="margin-bottom:12px;">
+      <div style="font-size:14px;font-weight:500;">${te?'Today\'s entry':'Today\'s entry'}</div>
+      ${showView?`<div class="fb" style="gap:8px;"><span style="font-size:12px;color:#34d399;">Saved ✓</span><button class="btn bsm" onclick="editJournal()">Edit</button></div>`:''}
+    </div>
+    ${showView
+      ?`<div style="font-size:13px;line-height:1.8;color:#cbd5e1;background:#1a1a2e;border-radius:8px;padding:14px;white-space:pre-wrap;">${esc(te.text)}</div>`
+      :`<textarea id="ji" placeholder="How did today go? What are you thinking about? What are you grateful for?">${te?esc(te.text):''}</textarea>
+       <button class="btn" onclick="saveJournal()" style="margin-top:8px;width:100%;background:#0c1f3f;border-color:#4f8ef755;color:#4f8ef7;">Save entry${!te?' · +75 XP':''}</button>`
+    }
+  </div>
+  ${past.length?`<div class="card">
+    <div style="font-size:14px;font-weight:500;margin-bottom:12px;">Past entries</div>
+    ${past.map(e=>`<div style="background:#1a1a2e;border:0.5px solid #252540;border-radius:8px;padding:12px;margin-bottom:8px;">
+      <div class="muted sm" style="margin-bottom:6px;">${e.date}</div>
+      <div style="font-size:13px;line-height:1.6;color:#cbd5e1;">${esc(e.text).substring(0,220)}${e.text.length>220?'...':''}</div>
+    </div>`).join('')}
+  </div>`:''}`;
+}
+
+function bBudget(){
+  const txs=S.budget.transactions;
+  const totalIn=txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const totalOut=txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const net=totalIn-totalOut;
+  const maxBar=Math.max(totalIn,totalOut,1);
+  return`
+  <div class="card" style="margin-bottom:12px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;text-align:center;margin-bottom:16px;">
+      <div><div class="muted sm" style="margin-bottom:4px;">Money In</div><div style="font-size:18px;font-weight:600;color:#34d399;">+${fmt$(totalIn)}</div></div>
+      <div><div class="muted sm" style="margin-bottom:4px;">Money Out</div><div style="font-size:18px;font-weight:600;color:#ef4444;">-${fmt$(totalOut)}</div></div>
+      <div><div class="muted sm" style="margin-bottom:4px;">Balance</div><div style="font-size:18px;font-weight:600;color:${net>=0?'#34d399':'#ef4444'};">${net>=0?'+':''}${fmt$(net)}</div></div>
+    </div>
+    <div style="margin-bottom:6px;">
+      <div style="height:6px;background:#1a1a2e;border-radius:3px;overflow:hidden;display:flex;">
+        <div style="height:100%;width:${Math.round((totalIn/maxBar)*100)}%;background:#34d399;border-radius:3px 0 0 3px;transition:width .5s;"></div>
+      </div>
+      <div style="height:6px;background:#1a1a2e;border-radius:3px;overflow:hidden;margin-top:3px;display:flex;">
+        <div style="height:100%;width:${Math.round((totalOut/maxBar)*100)}%;background:#ef4444;border-radius:3px 0 0 3px;transition:width .5s;"></div>
+      </div>
+    </div>
+    <div class="fbb"><div class="muted sm" style="color:#34d399;">■ Income</div><div class="muted sm" style="color:#ef4444;">■ Expenses</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div style="display:flex;gap:4px;margin-bottom:12px;">
+      <button data-btype="income" onclick="setBudgetType('income')" class="btn" style="flex:1;background:${budgetType==='income'?'#052e1c':'#1a1a2e'};color:${budgetType==='income'?'#34d399':'#64748b'};border-color:${budgetType==='income'?'#34d39955':'#252540'};">Income</button>
+      <button data-btype="expense" onclick="setBudgetType('expense')" class="btn" style="flex:1;background:${budgetType==='expense'?'#1f1010':'#1a1a2e'};color:${budgetType==='expense'?'#ef4444':'#64748b'};border-color:${budgetType==='expense'?'#ef444455':'#252540'};">Expense</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:8px;">
+      <input id="bl" type="text" placeholder="Label (e.g. Rent, Salary)" style="flex:2;">
+      <input id="ba" type="number" placeholder="Amount" min="0" step="0.01" style="flex:1;">
+    </div>
+    <div id="bcat-row" style="display:${budgetType==='expense'?'flex':'none'};gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+      ${BCATS.map(c=>`<button data-bcat="${c}" onclick="setBudgetCat('${c}')" class="btn bsm" style="background:${budgetCat===c?'#1e3a5f':'#1a1a2e'};color:${budgetCat===c?'#4f8ef7':'#64748b'};border-color:${budgetCat===c?'#4f8ef755':'#252540'};">${c}</button>`).join('')}
+    </div>
+    <button id="badd-btn" class="btn" onclick="addBudgetTx()" style="width:100%;color:${budgetType==='income'?'#34d399':'#ef4444'};border-color:${budgetType==='income'?'#34d39955':'#ef444455'};">Add ${budgetType}</button>
+  </div>
+
+  ${txs.length?`<div class="card">
+    <div style="font-size:14px;font-weight:500;margin-bottom:12px;">Transactions <span class="muted sm">(${txs.length})</span></div>
+    ${[...txs].reverse().map(t=>`<div class="tx-row">
+      <div style="flex:1;">
+        <div style="font-size:13px;">${esc(t.label)}</div>
+        <div class="muted sm">${t.date}${t.category?' · '+t.category:''}</div>
+      </div>
+      <div style="font-size:15px;font-weight:600;color:${t.type==='income'?'#34d399':'#ef4444'};margin-right:8px;">${t.type==='income'?'+':'-'}${fmt$(t.amount)}</div>
+      <button onclick="removeBudgetTx('${t.id}')" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:18px;padding:0 2px;line-height:1;">×</button>
+    </div>`).join('')}
+  </div>`:`<div class="card" style="text-align:center;color:#64748b;padding:2rem;">No transactions yet</div>`}`;
+}
+
+function bProgress(){
+  // Weekly with navigation
+  const wd=getWeekData(weekOffset);
+  const wmax=Math.max(...wd.map(d=>d.xp),1);
+  const wlabel=weekLabel(weekOffset);
+
+  // Monthly heatmap
+  const now=new Date();
+  const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const fdow=new Date(now.getFullYear(),now.getMonth(),1).getDay();
+  const cells=[];
+  for(let i=0;i<fdow;i++)cells.push(null);
+  for(let i=1;i<=dim;i++){
+    const d=new Date(now.getFullYear(),now.getMonth(),i);
+    const h=S.history.find(h=>h.date===d.toDateString());
+    cells.push({day:i,xp:h?h.xp:0,isToday:i===now.getDate()});
+  }
+
+  // Yearly
+  const months=Array.from({length:12},(_,i)=>{
+    const d=new Date(now.getFullYear(),now.getMonth()-11+i,1);
+    const mxp=S.history.filter(h=>{const hd=new Date(h.date);return hd.getMonth()===d.getMonth()&&hd.getFullYear()===d.getFullYear();}).reduce((s,h)=>s+h.xp,0);
+    return{label:d.toLocaleDateString('en-US',{month:'short'}),xp:mxp,cur:i===11};
+  });
+  const ymax=Math.max(...months.map(m=>m.xp),1);
+  const mname=now.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+
+  return`
+  <div class="card" style="margin-bottom:12px;">
+    <div class="fbb" style="margin-bottom:16px;">
+      <div><div class="muted sm" style="margin-bottom:4px;">Streak</div><div style="font-size:28px;font-weight:600;color:#f59e0b;">${S.streak||0}<span style="font-size:14px;color:#64748b;"> days</span></div></div>
+      <div style="text-align:right;"><div class="muted sm" style="margin-bottom:4px;">Level</div><div style="font-size:28px;font-weight:600;">${S.level}</div></div>
+    </div>
+    <div class="fbb">
+      <div><div class="muted sm">Total XP</div><div style="font-size:16px;font-weight:600;">${(S.totalXP||0).toLocaleString()}</div></div>
+      <div style="text-align:right;"><div class="muted sm">Rank</div><div style="font-size:16px;font-weight:600;color:${gr(S.level).color};">${gr(S.level).label}</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="fbb" style="margin-bottom:14px;">
+      <button class="btn bsm" onclick="prevWeek()">← Prev</button>
+      <div style="font-size:13px;font-weight:500;">${wlabel}</div>
+      <button class="btn bsm" onclick="nextWeek()" ${weekOffset>=0?'style="opacity:.4;cursor:default;"':''}>Next →</button>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:6px;height:72px;margin-bottom:6px;">
+      ${wd.map(d=>{const h=Math.max(4,Math.round((d.xp/wmax)*68));return`<div style="flex:1;height:${h}px;background:${d.xp?(d.isToday?'#93c5fd':'#4f8ef7'):'#252540'};border-radius:4px 4px 0 0;"></div>`;}).join('')}
+    </div>
+    <div style="display:flex;gap:6px;">${wd.map(d=>`<div style="flex:1;text-align:center;font-size:10px;color:${d.isToday?'#93c5fd':'#64748b'};">${d.label}</div>`).join('')}</div>
+    <div style="display:flex;gap:6px;margin-top:2px;">${wd.map(d=>`<div style="flex:1;text-align:center;font-size:10px;color:${d.xp?'#4f8ef7':'#252540'};">${d.xp||''}</div>`).join('')}</div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div style="font-size:14px;font-weight:500;margin-bottom:12px;">${mname}</div>
+    <div style="display:flex;gap:3px;margin-bottom:6px;">
+      ${['S','M','T','W','T','F','S'].map(d=>`<div style="flex:1;text-align:center;font-size:10px;color:#64748b;">${d}</div>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;">
+      ${cells.map(c=>c===null
+        ?`<div style="aspect-ratio:1;"></div>`
+        :`<div title="${c.day}: ${c.xp} XP" style="aspect-ratio:1;border-radius:3px;background:${xpCol(c.xp)};border:${c.isToday?'1.5px solid #4f8ef7':'1px solid transparent'};"></div>`
+      ).join('')}
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
+      <span class="muted sm">XP:</span>
+      ${[['None','#1a1a2e'],['Low','#1e3a5f'],['Mid','#2563eb'],['High','#4f8ef7'],['Max','#93c5fd']].map(([l,c])=>`<div class="fb" style="gap:4px;"><div style="width:10px;height:10px;border-radius:2px;background:${c};"></div><span class="muted sm">${l}</span></div>`).join('')}
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div style="font-size:14px;font-weight:500;margin-bottom:14px;">This year</div>
+    <div style="display:flex;align-items:flex-end;gap:4px;height:72px;margin-bottom:6px;">
+      ${months.map(m=>{const h=Math.max(4,Math.round((m.xp/ymax)*68));return`<div style="flex:1;height:${h}px;background:${m.xp?(m.cur?'#93c5fd':'#4f8ef7'):'#252540'};border-radius:4px 4px 0 0;"></div>`;}).join('')}
+    </div>
+    <div style="display:flex;gap:4px;">${months.map(m=>`<div style="flex:1;text-align:center;font-size:9px;color:${m.cur?'#93c5fd':'#64748b'};">${m.label}</div>`).join('')}</div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div style="font-size:14px;font-weight:500;margin-bottom:12px;">Rank road map</div>
+    ${RANKS.map(r=>{const isCur=S.level>=r.min&&S.level<=r.max,isPast=S.level>r.max;
+      return`<div class="fbb" style="margin-bottom:10px;">
+        <div class="fb" style="gap:12px;">
+          <div style="padding:4px 10px;border-radius:6px;background:${r.bg};color:${r.color};font-size:12px;font-weight:600;min-width:58px;text-align:center;">${r.label}</div>
+          <div class="muted sm">Level ${r.min}${r.max<999?'–'+r.max:'+'}</div>
+        </div>
+        ${isCur?'<div class="sm" style="color:#4f8ef7;">You are here</div>':''}
+        ${isPast?'<div class="sm" style="color:#34d399;">Achieved ✓</div>':''}
+      </div>`;
+    }).join('')}
+  </div>
+
+  ${confirmReset
+    ?`<div class="card" style="text-align:center;">
+        <div style="margin-bottom:14px;font-size:14px;">Reset ALL progress? This cannot be undone.</div>
+        <div class="fb" style="gap:8px;justify-content:center;">
+          <button class="btn" onclick="doReset()" style="color:#ef4444;border-color:#ef444455;">Yes, reset everything</button>
+          <button class="btn" onclick="cancelReset()">Cancel</button>
+        </div>
+      </div>`
+    :`<button class="btn" onclick="showConfirmReset()" style="width:100%;color:#64748b;">Reset all progress</button>`
+  }`;
+}
+
+// ── Render ────────────────────────────────────────────────────────────
+function render(){
+  let content='';
+  if(tab==='dashboard')content=bDashboard();
+  else if(tab==='quests')content=bQuests();
+  else if(tab==='journal')content=bJournal();
+  else if(tab==='budget')content=bBudget();
+  else if(tab==='progress')content=bProgress();
+
+  document.getElementById('app').innerHTML=`
+    ${notif?`<div class="notif">${notif}</div>`:''}
+    ${bHeader()}${bXP()}${bStats()}${bTabs()}${content}
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
